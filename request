@@ -1,0 +1,95 @@
+POST /_ingest/pipeline/_simulate
+{
+  "pipeline": {
+    "description": "_description",
+    "processors": [
+      {
+        "grok": {
+          "tag" : "ecf_parsing",
+          "ignore_failure": false,
+          "field": "message",
+          "patterns": [
+            "%{TIMESTAMP_ISO8601:@timestamp}%{SPACE}%{NUMBER:process.pid:INT}%{SPACE}%{LOGLEVEL:log.level}%{SPACE}%{DATA:log.logger}:%{SPACE}\\[Job ID: %{NUMBER:job.id:INT}\\]%{SPACE}%{DATA:job.status}%{SPACE}'%{DATA:job.name}'%{SPACE}%{GREEDYDATA:log.message}"
+          ]
+        }
+      },
+      {
+        "grok": {
+          "tag" : "one",
+          "ignore_failure": false,
+          "field": "log.message",
+          "patterns": [
+            "(for%{SPACE}user_id=%{NUMBER:user.id:INT}|-%{SPACE}step%{SPACE}%{NUMBER:step.count:INT}|-{SPACE}Exception:%{DATA:exception.reason}%{SPACE}product_id=%{NUMBER:product.id:INT}|%{WORD:api.status})"
+          ]
+        }
+      }
+    ]
+    
+  },
+  "on_failure": [
+    {
+      "set": {
+        "description": "Record error information",
+        "field": "error_information",
+        "value": "Processor {{ _ingest.on_failure_processor_type }} with tag {{ _ingest.on_failure_processor_tag }} in pipeline {{ _ingest.on_failure_pipeline }} failed with message {{ _ingest.on_failure_message }}"
+      }
+    }
+  ],
+  "docs": [
+    {
+      "_source": {
+        "message": "2026-01-06 08:00:01,101 4123 INFO odoo.job: [Job ID: 101] Starting job 'send_email_notifications' for user_id=12"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 08:00:02,234 4123 INFO odoo.job: [Job ID: 101] Executing task 'send_email_notifications' - step 1"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 08:00:03,450 4123 INFO odoo.job: [Job ID: 101] Executing task 'send_email_notifications' - step 2"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 08:00:04,678 4123 INFO odoo.job: [Job ID: 101] Completed job 'send_email_notifications' successfully"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 09:15:10,512 4190 INFO odoo.job: [Job ID: 102] Starting job 'update_inventory_levels' for user_id=7"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 09:15:12,123 4190 INFO odoo.job: [Job ID: 102] Executing task 'update_inventory_levels' - step 1"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 09:15:15,998 4190 ERROR odoo.job: [Job ID: 102] Job failed: 'update_inventory_levels' - Exception: Insufficient stock for product_id=245"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 09:15:16,005 4190 INFO odoo.job: [Job ID: 102] Job 'update_inventory_levels' marked as failed"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 10:20:01,321 4255 INFO odoo.job: [Job ID: 103] Starting job 'generate_sales_report' for user_id=3"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 10:20:03,654 4255 INFO odoo.job: [Job ID: 103] Executing task 'generate_sales_report' - step 1"
+      }
+    },
+    {
+      "_source": {
+        "message": "2026-01-06 10:20:05,987 4255 INFO odoo.job: [Job ID: 103] Completed job 'generate_sales_report' successfully"
+      }
+    }
+  ]
+}
